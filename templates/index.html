@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+    <meta charset="utf-8">
+    <title>成人依恋量表（ECR）在线测评</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <!-- 简单一点的样式 -->
+    <style>
+        body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+               max-width: 960px; margin: 0 auto; padding: 20px; line-height: 1.6; }
+        h1, h2, h3 { margin-top: 1.2em; }
+        .question { margin: 0.6em 0; padding: 0.6em 0.4em; border-bottom: 1px solid #eee; }
+        .question-title { font-weight: 500; }
+        .scale { margin-top: 0.3em; }
+        .scale label { margin-right: 0.6em; }
+        .btn-submit { margin-top: 1.2em; padding: 0.6em 1.4em; font-size: 1rem; }
+        .error { color: #c00; font-weight: bold; }
+        .result-box { border: 1px solid #ddd; padding: 1em; margin-top: 1.5em; border-radius: 6px; }
+        table { border-collapse: collapse; margin-top: 0.8em; }
+        table td, table th { border: 1px solid #ddd; padding: 0.4em 0.6em; }
+        .small-note { color: #666; font-size: 0.9em; }
+    </style>
+    <!-- Chart.js CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+
+<h1>成人依恋量表（ECR）在线测评</h1>
+
+<p>
+    本量表改编自 <strong>亲密关系经历量表（Experiences in Close Relationships, ECR）</strong>，
+    共 36 题，采用 <strong>1–7 分</strong>评分：
+</p>
+<ul>
+    <li>1 = 非常不赞成</li>
+    <li>4 = 不确定 / 一般</li>
+    <li>7 = 非常赞成</li>
+</ul>
+<p class="small-note">
+    请根据你在「最近的一段亲密关系」中的<strong>真实感受</strong>作答，不需要想太久，第一反应通常最能反映你的依恋风格。
+</p>
+
+{% if error %}
+    <p class="error">{{ error }}</p>
+{% endif %}
+
+<form method="post">
+    {% for q in questions %}
+        {% set idx = loop.index %}
+        <div class="question">
+            <div class="question-title">{{ idx }}. {{ q }}</div>
+            <div class="scale">
+                {% for v in range(1, 8) %}
+                    <label>
+                        <input type="radio" name="q{{ idx }}" value="{{ v }}"
+                               {% if result is not none and false %}checked{% endif %}>
+                        {{ v }}
+                    </label>
+                {% endfor %}
+            </div>
+        </div>
+    {% endfor %}
+
+    <button type="submit" class="btn-submit">提交并查看结果</button>
+</form>
+
+{% if result %}
+<div class="result-box">
+    <h2>评分结果</h2>
+
+    <p>
+        <strong>回避维度 A：</strong> {{ "%.2f"|format(result.scores.A_avoid) }}<br>
+        <strong>焦虑维度 B：</strong> {{ "%.2f"|format(result.scores.B_anx) }}
+    </p>
+
+    <table>
+        <thead>
+        <tr>
+            <th>指数</th>
+            <th>含义</th>
+            <th>得分</th>
+        </tr>
+        </thead>
+        <tbody>
+        <tr>
+            <td>M1</td>
+            <td>安全型（低回避，低焦虑）</td>
+            <td>{{ "%.2f"|format(result.scores.M1_secure) }}</td>
+        </tr>
+        <tr>
+            <td>M2</td>
+            <td>恐惧型（高回避，高焦虑）</td>
+            <td>{{ "%.2f"|format(result.scores.M2_fearful) }}</td>
+        </tr>
+        <tr>
+            <td>M3</td>
+            <td>专注 / 焦虑型（低回避，高焦虑）</td>
+            <td>{{ "%.2f"|format(result.scores.M3_preoccupied) }}</td>
+        </tr>
+        <tr>
+            <td>M4</td>
+            <td>冷漠 / 回避型（高回避，低焦虑）</td>
+            <td>{{ "%.2f"|format(result.scores.M4_dismissing) }}</td>
+        </tr>
+        </tbody>
+    </table>
+
+    <p>
+        <strong>判定依恋类型：</strong> {{ result.best_type }}
+    </p>
+
+    <h3>结果解释（简要）</h3>
+    <ul class="small-note">
+        <li><strong>回避维度 A</strong> 较高：倾向保持距离，不太喜欢情感暴露与依赖。</li>
+        <li><strong>焦虑维度 B</strong> 较高：担心被抛弃、被拒绝，需要频繁确认对方是否爱自己。 :contentReference[oaicite:0]{index=0}</li>
+        <li><strong>安全型</strong>：A、B 都较低，既能亲近也能保持独立，对亲密关系总体感到安心。 :contentReference[oaicite:1]{index=1}</li>
+        <li><strong>恐惧型</strong>：A、B 都较高，想亲近又害怕受伤，容易矛盾和拉扯。 :contentReference[oaicite:2]{index=2}</li>
+        <li><strong>专注 / 焦虑型</strong>：回避低、焦虑高，强烈渴望亲密、很在意对方态度，容易「黏人」或情绪波动。 :contentReference[oaicite:3]{index=3}</li>
+        <li><strong>冷漠 / 回避型</strong>：回避高、焦虑低，更看重独立和自我，不太喜欢别人过于靠近或依赖自己。 :contentReference[oaicite:4]{index=4}</li>
+    </ul>
+
+    <h3>雷达图概览</h3>
+    <canvas id="radarChart" width="400" height="400"></canvas>
+</div>
+
+<script>
+    const radarLabels = {{ result.radar_labels | tojson }};
+    const radarValues = {{ result.radar_values | tojson }};
+
+    const ctx = document.getElementById('radarChart').getContext('2d');
+    new Chart(ctx, {
+        type: 'radar',
+        data: {
+            labels: radarLabels,
+            datasets: [{
+                label: '你的得分概览',
+                data: radarValues,
+                fill: true,
+                pointRadius: 3
+            }]
+        },
+        options: {
+            responsive: true,
+            scales: {
+                r: {
+                    angleLines: { display: true },
+                    suggestedMin: 0,
+                    suggestedMax: Math.max(...radarValues) + 2
+                }
+            }
+        }
+    });
+</script>
+{% endif %}
+
+</body>
+</html>
